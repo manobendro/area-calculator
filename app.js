@@ -14,10 +14,21 @@ const streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.
 const satelliteLayer = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   {
-    maxZoom: 22,
-    maxNativeZoom: 19,
+    maxZoom: 19,
+    maxNativeZoom: 18,
     attribution:
       "Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community",
+    errorTileUrl:
+      "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+  },
+);
+
+const satelliteLabelsLayer = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    maxNativeZoom: 18,
+    attribution: "Labels &copy; Esri",
   },
 );
 
@@ -108,8 +119,13 @@ function setBaseLayer(layerName) {
   if (useSatellite) {
     map.removeLayer(streetLayer);
     satelliteLayer.addTo(map);
+    satelliteLabelsLayer.addTo(map);
+    if (map.getZoom() > 19) {
+      map.setZoom(19);
+    }
   } else {
     map.removeLayer(satelliteLayer);
+    map.removeLayer(satelliteLabelsLayer);
     streetLayer.addTo(map);
   }
 
