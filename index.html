@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Land Area Mapper</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="map-stage" aria-label="Land measurement map">
+        <div id="map"></div>
+
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">OpenStreetMap</p>
+            <h1>Land Area Mapper</h1>
+          </div>
+          <form class="search-card" id="searchForm" role="search">
+            <input
+              id="searchInput"
+              type="search"
+              autocomplete="off"
+              placeholder="Search area, village, road"
+              aria-label="Search area"
+            />
+            <button type="submit" aria-label="Search" data-tooltip="Search">
+              <i data-lucide="search" aria-hidden="true"></i>
+            </button>
+          </form>
+          <div class="mode-switch" role="group" aria-label="Map mode">
+            <button class="mode-button is-active" type="button" data-mode="pan" aria-label="Pan map" data-tooltip="Pan map">
+              <i data-lucide="mouse-pointer-2" aria-hidden="true"></i>
+              <span>Pan</span>
+            </button>
+            <button class="mode-button" type="button" data-mode="measure" aria-label="Measure land area" data-tooltip="Measure land area">
+              <i data-lucide="ruler" aria-hidden="true"></i>
+              <span>Measure</span>
+            </button>
+            <button class="mode-button" type="button" data-mode="overlay" aria-label="Align image overlay" data-tooltip="Align image overlay">
+              <i data-lucide="layers" aria-hidden="true"></i>
+              <span>Overlay</span>
+            </button>
+          </div>
+        </header>
+
+        <aside class="panel" aria-label="Tools">
+          <div class="panel-section">
+            <div class="section-heading">
+              <span>Map View</span>
+              <strong id="activeLayer">Street</strong>
+            </div>
+            <div class="layer-switch" role="group" aria-label="Map view">
+              <button class="layer-button is-active" id="streetLayer" type="button" data-tooltip="Street map">
+                <i data-lucide="map" aria-hidden="true"></i>
+                <span>Street</span>
+              </button>
+              <button class="layer-button" id="satelliteLayer" type="button" data-tooltip="Satellite imagery">
+                <i data-lucide="satellite" aria-hidden="true"></i>
+                <span>Satellite</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-heading">
+              <span>Boundary</span>
+              <strong id="pointCount">0 pts</strong>
+            </div>
+            <div class="metric-grid">
+              <div>
+                <span>Area</span>
+                <strong id="areaPrimary">0 m²</strong>
+              </div>
+              <div>
+                <span>Perimeter</span>
+                <strong id="perimeterPrimary">0 m</strong>
+              </div>
+            </div>
+            <div class="unit-list" id="unitList">
+              <div><span>Hectare</span><strong>0</strong></div>
+              <div><span>Acre</span><strong>0</strong></div>
+              <div><span>Decimal</span><strong>0</strong></div>
+            </div>
+            <div class="button-row boundary-row">
+              <button class="tool-button primary" id="finishMeasure" type="button" data-tooltip="Finish boundary">
+                <i data-lucide="check" aria-hidden="true"></i>
+                <span>Finish</span>
+              </button>
+              <button class="tool-button icon-button" id="deletePoint" type="button" aria-label="Remove selected point" data-tooltip="Remove selected point">
+                <i data-lucide="trash-2" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="undoPoint" type="button" aria-label="Undo point" data-tooltip="Undo point">
+                <i data-lucide="undo-2" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button danger" id="clearMeasure" type="button" aria-label="Clear boundary" data-tooltip="Clear boundary">
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-heading">
+              <span>Image Overlay</span>
+              <strong id="overlayState">None</strong>
+            </div>
+            <label class="file-picker" data-tooltip="Upload a scanned map or photo">
+              <input id="imageInput" type="file" accept="image/*" />
+              <i data-lucide="image-up" aria-hidden="true"></i>
+              <span>Choose map photo</span>
+            </label>
+            <div class="slider-row">
+              <label for="opacityRange">Opacity</label>
+              <input id="opacityRange" type="range" min="10" max="100" value="72" />
+              <output id="opacityValue" for="opacityRange">72%</output>
+            </div>
+            <div class="button-row overlay-row">
+              <button class="tool-button icon-button" id="fitOverlay" type="button" aria-label="Fit overlay to view" data-tooltip="Fit overlay to view">
+                <i data-lucide="maximize" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="toggleHandles" type="button" aria-label="Toggle corner handles" data-tooltip="Toggle corner handles">
+                <i data-lucide="move-3d" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button danger" id="removeOverlay" type="button" aria-label="Remove overlay" data-tooltip="Remove overlay">
+                <i data-lucide="trash-2" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="align-grid" aria-label="Overlay move controls">
+              <span></span>
+              <button class="tool-button icon-button" id="overlayMoveUp" type="button" aria-label="Move overlay up" data-tooltip="Move overlay up">
+                <i data-lucide="arrow-up" aria-hidden="true"></i>
+              </button>
+              <span></span>
+              <button class="tool-button icon-button" id="overlayMoveLeft" type="button" aria-label="Move overlay left" data-tooltip="Move overlay left">
+                <i data-lucide="arrow-left" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="overlayFine" type="button" aria-label="Fine alignment" data-tooltip="Fine alignment">
+                <i data-lucide="crosshair" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="overlayMoveRight" type="button" aria-label="Move overlay right" data-tooltip="Move overlay right">
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </button>
+              <span></span>
+              <button class="tool-button icon-button" id="overlayMoveDown" type="button" aria-label="Move overlay down" data-tooltip="Move overlay down">
+                <i data-lucide="arrow-down" aria-hidden="true"></i>
+              </button>
+              <span></span>
+            </div>
+            <div class="transform-row" aria-label="Overlay transform controls">
+              <button class="tool-button icon-button" id="overlayRotateLeft" type="button" aria-label="Rotate overlay left" data-tooltip="Rotate overlay left">
+                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="overlayScaleDown" type="button" aria-label="Scale overlay down" data-tooltip="Scale overlay down">
+                <i data-lucide="zoom-out" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="overlayScaleUp" type="button" aria-label="Scale overlay up" data-tooltip="Scale overlay up">
+                <i data-lucide="zoom-in" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="overlayRotateRight" type="button" aria-label="Rotate overlay right" data-tooltip="Rotate overlay right">
+                <i data-lucide="rotate-cw" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="button-row overlay-row">
+              <button class="tool-button icon-button" id="squareOverlay" type="button" aria-label="Square overlay perspective" data-tooltip="Square overlay perspective">
+                <i data-lucide="scan" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="lockMap" type="button" aria-label="Lock map while aligning" data-tooltip="Lock map while aligning">
+                <i data-lucide="lock" aria-hidden="true"></i>
+              </button>
+              <button class="tool-button icon-button" id="resetOverlay" type="button" aria-label="Reset overlay" data-tooltip="Reset overlay">
+                <i data-lucide="refresh-cw" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="status-card" id="statusCard">Ready</div>
+      </section>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    ></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
